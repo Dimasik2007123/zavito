@@ -9,14 +9,12 @@ await gateway.register(cors, { origin: "*" });
 const ITEM_SERVICE = process.env.ITEM_SERVICE_URL ?? "http://localhost:3001";
 const AI_SERVICE = process.env.AI_SERVICE_URL ?? "http://localhost:3002";
 
-// /api/items/* -> Item Service
 await gateway.register(proxy, {
   upstream: ITEM_SERVICE,
   prefix: "/api/items",
   rewritePrefix: "/items",
 });
 
-// /api/ai/* -> AI Service
 await gateway.register(proxy, {
   upstream: AI_SERVICE,
   prefix: "/api/ai",

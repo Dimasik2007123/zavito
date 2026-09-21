@@ -14,6 +14,11 @@ const CURRENT_USER_ID = "user-1";
 const seed = async () => {
   const uri = process.env.MONGODB_URI ?? "mongodb://localhost:27017/avito";
   await mongoose.connect(uri);
+  if (await ItemModel.exists({})) {
+    console.log("В базе уже есть объявления, заполнение пропущено");
+    await mongoose.disconnect();
+    return;
+  }
 
   const filePath = join(__dirname, "../data/items.json");
   const raw = await readFile(filePath, "utf-8");
@@ -27,7 +32,6 @@ const seed = async () => {
       item.ownerId === CURRENT_USER_ID ? doesItemNeedRevision(item) : false;
   }
 
-  await ItemModel.deleteMany({});
   await ItemModel.insertMany(items);
 
   console.log(`Залито ${items.length} объявлений`);

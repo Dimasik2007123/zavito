@@ -2,6 +2,7 @@ export type ItemForAI = {
   title: string;
   category: string;
   description?: string;
+  price?: number;
   params: Record<string, unknown>;
 };
 

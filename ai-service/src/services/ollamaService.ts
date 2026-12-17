@@ -34,23 +34,35 @@ ${item.description ? `Текущее описание: ${item.description}` : ""
 };
 
 export const suggestPrice = async (item: ItemForAI): Promise<string> => {
-  const prompt = `Ты эксперт по оценке техники. Определи рыночную цену для:
-Товар: ${item.title}
-Категория: ${item.category}
-Характеристики: ${JSON.stringify(item.params)}
+  const categories: Record<string, string> = {
+    real_estate:
+      "Недвижимость. Оцени полную стоимость продажи объекта. Площадь area указана в м².",
+    auto: "Автомобили. Учитывай год выпуска, пробег mileage в км и характеристики автомобиля.",
+    electronics: "Электроника. Учитывай модель и состояние устройства.",
+  };
+  const params = Object.fromEntries(
+    Object.entries(item.params ?? {}).filter(
+      ([, value]) =>
+        value != null && (typeof value !== "string" || value.trim() !== ""),
+    ),
+  );
+  const price = item.price;
+  const listedPrice =
+    typeof price === "number" && Number.isFinite(price) && price > 0
+      ? `${price} ₽`
+      : "не указана";
+  const prompt = `Дай ориентировочную оценку стоимости объявления в рублях.
+Категория: ${categories[item.category] ?? item.category}
+Название: ${item.title}
+Характеристики: ${JSON.stringify(params)}
+Описание: ${item.description?.trim() || "не указано"}
+Цена продавца, только для справки: ${listedPrice}
 
-ОТВЕТЬ СТРОГО В ФОРМАТЕ:
-
-ЦЕНЫ:
-- [диапазон] ₽ — [состояние]
-- [диапазон] ₽ — [состояние]
-- [диапазон] ₽ — [состояние]
-
-Например:
-ЦЕНЫ:
-- 115000 – 135000 ₽ — отличное состояние
-- 140000 – 160000 ₽ — идеал, малый износ
-- 90000 – 110000 ₽ — срочно или с дефектами`;
+Используй указанные сведения. Цена продавца сама по себе не подтверждает оценку.
+У тебя нет актуальных данных о сделках и похожих объявлениях. Назови результат приблизительной подсказкой.
+Если сведений недостаточно для обоснованного диапазона, перечисли недостающие данные без чисел.
+Если оценка возможна, выведи диапазон в таком формате:
+- [нижняя граница] – [верхняя граница] ₽ — [пояснение]`;
 
   const response = await fetch(`${OLLAMA_URL}/api/generate`, {
     method: "POST",

@@ -39,6 +39,7 @@ export type MessageProps = {
 };
 
 export type Item = {
+  _id?: string;
   id: number;
   isMine: boolean;
   category: Category;

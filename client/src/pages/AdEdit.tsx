@@ -19,7 +19,7 @@ import type {
 } from "../types";
 import { paramLabels } from "../types";
 import { type Item, categoryFields } from "../types";
-import { saveDraft, clearDraft } from "../store/draftsStore";
+import { saveDraft, clearDraft, restoreDraft } from "../store/draftsStore";
 import { generateDescription, suggestPrice } from "../api/llm";
 import AITooltip from "../components/AITooltip";
 import { showNotification } from "../store/notificationStore";
@@ -88,42 +88,30 @@ function AdEdit() {
   //загрузка товара
   useEffect(() => {
     if (!id) return;
+    let active = true;
     const loadAd = async () => {
       dispatch(fetchAdStart());
       try {
         const numericId = parseInt(id, 10);
         const data = await getItem(numericId);
+        if (!active) return;
         dispatch(fetchAdSuccess(data));
-        const savedDraft = localStorage.getItem(`draft_${id}`);
-        const normalizedData = {
-          ...data,
-          params: data.params || {},
-        };
-        if (savedDraft) {
-          const draftData = JSON.parse(savedDraft);
-          const mergedData = {
-            ...normalizedData,
-            ...draftData,
-            params: { ...normalizedData.params, ...(draftData.params || {}) },
-          };
-          setFormData(mergedData);
-        } else {
-          setFormData(normalizedData);
-        }
+        setFormData(restoreDraft(data));
       } catch {
-        dispatch(fetchAdFailure());
+        if (active) dispatch(fetchAdFailure());
       }
     };
 
     loadAd();
 
     return () => {
+      active = false;
       dispatch(clearCurrentItem());
     };
   }, [dispatch, id]);
 
   useEffect(() => {
-    if (!formData || !id) return;
+    if (!formData || !id || formData.id !== Number(id)) return;
     if (saveDraftTimer.current) {
       window.clearTimeout(saveDraftTimer.current);
     }
@@ -559,7 +547,7 @@ function AdEdit() {
     });
   };
 
-  if (loading || !formData) {
+  if (loading || !formData || formData.id !== Number(id)) {
     return (
       <div className="text-center py-5">
         <div className="spinner-border" role="status">

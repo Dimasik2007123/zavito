@@ -2,6 +2,36 @@ import { createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type { DraftState, Item } from "../types";
 
+export const restoreDraft = (item: Item): Item => {
+  const savedItem = { ...item, params: item.params ?? {} };
+  try {
+    const stored = localStorage.getItem(`draft_${item.id}`);
+    const draft = stored ? (JSON.parse(stored) as Partial<Item> | null) : null;
+    if (!draft || draft.id !== item.id) return savedItem;
+
+    // The numeric route ID can be reused after a deletion or a database reset.
+    const sameItem = draft._id
+      ? draft._id === item._id
+      : draft.createdAt === item.createdAt;
+    if (!sameItem) return savedItem;
+
+    const category = draft.category ?? item.category;
+    return {
+      ...savedItem,
+      category,
+      title: draft.title ?? item.title,
+      description: draft.description ?? item.description,
+      price: draft.price ?? item.price,
+      params:
+        category === item.category
+          ? { ...savedItem.params, ...draft.params }
+          : (draft.params ?? {}),
+    };
+  } catch {
+    return savedItem;
+  }
+};
+
 const loadDrafts = (): DraftState => {
   const drafts: DraftState = {};
   for (let i = 0; i < localStorage.length; i++) {

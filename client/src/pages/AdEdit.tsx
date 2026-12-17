@@ -21,6 +21,7 @@ import { paramLabels } from "../types";
 import { type Item, categoryFields } from "../types";
 import { saveDraft, clearDraft, restoreDraft } from "../store/draftsStore";
 import { generateDescription, suggestPrice } from "../api/llm";
+import { getSuggestedPrice } from "../priceSuggestion";
 import AITooltip from "../components/AITooltip";
 import { showNotification } from "../store/notificationStore";
 import arrowDown from "../assets/images/icon.svg";
@@ -476,21 +477,14 @@ function AdEdit() {
     try {
       const aiResponse = await suggestPrice(formData);
       setHasAiResponse("price");
-      let extractedPrice: number | null = null;
-      const priceMatch = aiResponse.match(
-        /(\d[\d\s]*)\s*[–-]\s*(\d[\d\s]*)\s*₽/,
-      );
-      if (priceMatch) {
-        const priceStr = priceMatch[1].replace(/\s/g, "");
-        extractedPrice = parseInt(priceStr, 10);
-      }
+      const extractedPrice = getSuggestedPrice(aiResponse);
       setAiTooltip({
         show: true,
         message: aiResponse,
         type: "price",
         targetRef: priceButtonRef,
         onApply: () => {
-          if (extractedPrice && extractedPrice > 0) {
+          if (extractedPrice !== null) {
             const input = document.getElementById("price") as HTMLInputElement;
             if (input) {
               input.value = String(extractedPrice);

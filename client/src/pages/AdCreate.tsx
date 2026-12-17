@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createItem } from "../api/items";
 import { generateDescription, suggestPrice } from "../api/llm";
+import { getSuggestedPrice } from "../priceSuggestion";
 import AITooltip from "../components/AITooltip";
 import type { Category, Item, ItemUpdateIn } from "../types";
 import { categoryFields, paramLabels } from "../types";
@@ -151,16 +152,13 @@ function AdCreate() {
     setSuggesting(true);
     try {
       const response = await suggestPrice(draft);
-      const match = response.match(/(\d[\d\s]*)\s*[–-]\s*(\d[\d\s]*)\s*₽/);
-      const suggested = match
-        ? parseInt(match[1].replace(/\s/g, ""), 10)
-        : null;
+      const suggested = getSuggestedPrice(response);
       setAiResponse("price");
       setTooltip({
         message: response,
         targetRef: priceButtonRef,
         onApply: () => {
-          if (suggested) setPrice(String(suggested));
+          if (suggested !== null) setPrice(String(suggested));
           setTooltip(null);
           setAiResponse(null);
         },

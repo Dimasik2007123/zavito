@@ -112,15 +112,9 @@ function Layout() {
               </Link>
             </div>
           </div>
-          {isAdDetail || isAdEdit || isAdCreate ? (
-            <div className="ad-detail-content">
-              <Outlet />
-            </div>
-          ) : (
-            <div className="content-card">
-              <Outlet />
-            </div>
-          )}
+          <div className={hasWhiteBg ? "ad-detail-content" : "content-card"}>
+            <Outlet />
+          </div>
         </div>
       </main>
 
